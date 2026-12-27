@@ -1,50 +1,80 @@
 (function ($) {
   "use strict";
-  $(document).on("click", ".tile-collapse-button", function (e) {
-    var collapse = $(e.target).closest(".collapsible, .collapsible-desktop");
-    if (collapse.hasClass("accordion")) {
-      $(".collapsible, .collapsible-desktop").each(function () {
-        if (!$(this).is(collapse)) {
-          $(this).removeClass("open");
-          $(this).find(".tileBody, .tileContent").slideUp();
-        }
+  var tileSelector = ".collapsible, .collapsible-desktop";
+  var nextId = 0;
+
+  function panelId() {
+    if (!this.id) {
+      var id;
+      do {
+        id = "tile-panel-" + ++nextId;
+      } while (document.getElementById(id));
+      this.id = id;
+    }
+    return this.id;
+  }
+
+  function tileParts(tile, selector) {
+    return tile.find(selector).filter(function () {
+      return $(this).closest(tileSelector).is(tile);
+    });
+  }
+
+  function setExpanded(tile, expanded, animate) {
+    tile.toggleClass("open", expanded);
+    tileParts(tile, ".tile-collapse-button").attr("aria-expanded", String(expanded));
+    var panels = tileParts(tile, ".tileBody, .tileContent").stop(true, true);
+    if (!animate) {
+      panels.toggle(expanded);
+    } else if (expanded) {
+      panels.slideDown();
+    } else {
+      panels.slideUp();
+    }
+  }
+
+  $(document).on("click", ".tile-collapse-button", function () {
+    var tile = $(this).closest(tileSelector);
+    if (tile.hasClass("accordion")) {
+      $(tileSelector).not(tile).each(function () {
+        setExpanded($(this), false, true);
       });
     }
-    collapse.toggleClass("open");
-    collapse.find(".tileBody, .tileContent").slideToggle();
+    setExpanded(tile, !tile.hasClass("open"), true);
   });
 
   function addButton(selector) {
-    var titleDOM = $(selector).find("h2.tileTitle");
-    titleDOM.each(function () {
-      if ($(this).children("a").length === 0) {
-        var title = $(this).text();
-        var collapsible = $(this).closest(".collapsible, .collapsible-desktop");
+    $(selector).find("h2.tileTitle").each(function () {
+      var heading = $(this);
+      if (heading.children("a, button").length) return;
 
-        $(this).html(
-          '<a class="tile-collapse-button"><span class="title-content">'
-            .concat(title)
-            .concat(
-              '</span><span class="title-icon"><i class="fas fa-angle-down"></i><i class="fas fa-angle-up"></i></span></a>'
-            )
-        );
+      var tile = heading.closest(tileSelector);
+      if (!tile.is(selector)) return;
+      var panels = tileParts(tile, ".tileBody, .tileContent");
+      if (!panels.length) return;
 
-        if ($(collapsible).hasClass("default-open")) {
-          $(collapsible).addClass("open");
-        }
-      }
+      var button = $("<button>", {
+        type: "button",
+        class: "tile-collapse-button",
+        "aria-controls": panels.map(panelId).get().join(" "),
+      });
+      $("<span>", { class: "title-content", text: heading.text() }).appendTo(button);
+      button.append(
+        '<span class="title-icon" aria-hidden="true"><i class="fas fa-angle-down"></i><i class="fas fa-angle-up"></i></span>'
+      );
+      heading.empty().append(button);
+      setExpanded(tile, tile.is(".open, .default-open"), false);
     });
   }
+
   function removeButton(selector) {
-    var titleDOM = $(selector).find("h2.tileTitle");
-
-    titleDOM.each(function () {
-      if ($(this).children("a").length > 0) {
-        var title = $(this).text();
-        $(this).html(title);
+    $(selector).find("h2.tileTitle > .tile-collapse-button").each(function () {
+      if ($(this).closest(tileSelector).is(selector)) {
+        $(this).replaceWith(document.createTextNode($(this).text()));
       }
     });
   }
+
   function handleTileCollapse() {
     if ($(".tileWrapper > .collapsible-desktop").length) {
       addButton(".tileWrapper > .collapsible-desktop");

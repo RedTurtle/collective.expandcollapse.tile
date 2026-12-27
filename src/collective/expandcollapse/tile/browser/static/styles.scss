@@ -2,6 +2,9 @@ $animation-speed: 0.3s;
 
 .tile-collapse-button {
   border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
   background: none;
   padding-left: 0;
   position: relative;
@@ -36,7 +39,11 @@ $animation-speed: 0.3s;
   &:focus {
     background: inherit;
     box-shadow: none;
-    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
   }
 }
 

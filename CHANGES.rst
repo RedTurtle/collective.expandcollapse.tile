@@ -5,7 +5,7 @@ Changelog
 2.0.1 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- Expose tile controls and expansion state to keyboard and screen reader users. [littleghoul]
 
 
 2.0.0 (2026-03-26)
